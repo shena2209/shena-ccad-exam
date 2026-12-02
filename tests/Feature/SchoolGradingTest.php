@@ -257,7 +257,7 @@ class SchoolGradingTest extends TestCase
         ]);
     }
 
-    public function test_school_pages_and_report_export_are_available(): void
+    public function test_school_pages_and_reports_are_available(): void
     {
         $this->actingAs(User::factory()->create());
 
@@ -273,8 +273,7 @@ class SchoolGradingTest extends TestCase
         $this->get('/reports')
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('management/reports'));
-        $export = $this->get('/reports/export')->assertOk();
-        $this->assertStringContainsString('text/csv', $export->headers->get('content-type'));
+        $this->get('/reports/export')->assertNotFound();
     }
 
     public function test_dashboard_and_reports_aggregate_recorded_grades(): void

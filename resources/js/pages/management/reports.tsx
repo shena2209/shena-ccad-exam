@@ -1,6 +1,4 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Download, Printer } from 'lucide-react';
-
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
@@ -34,7 +32,6 @@ export default function ReportsPage({ gradeLevels, selectedGradeLevel, summary, 
             <div className="space-y-6 p-4 md:p-8">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div><p className="text-sm font-medium text-blue-700">Academic insights</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Reports</h1><p className="mt-2 text-sm text-slate-500">Review class performance and passing rates.</p></div>
-                    <div className="flex gap-2 print:hidden"><Button variant="outline" onClick={() => window.print()}><Printer /> Print</Button><Button asChild className="bg-blue-700 hover:bg-blue-800"><a href={route('reports.export', selectedGradeLevel ? { grade_level: selectedGradeLevel } : {})}><Download /> Export CSV</a></Button></div>
                 </div>
                 <form className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4" onSubmit={(event) => { event.preventDefault(); const value = (event.currentTarget.elements.namedItem('grade_level') as HTMLSelectElement).value; router.get(route('reports.index'), value ? { grade_level: value } : {}, { preserveState: true }); }}>
                     <label htmlFor="grade_level" className="text-sm font-medium text-slate-700">Grade level</label>

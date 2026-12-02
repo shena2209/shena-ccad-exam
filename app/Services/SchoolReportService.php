@@ -5,36 +5,9 @@ namespace App\Services;
 use App\Models\Section;
 use App\Models\StudentGrade;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\LazyCollection;
 
 class SchoolReportService
 {
-    public function exportRows(?int $gradeLevel): LazyCollection
-    {
-        $query = StudentGrade::query()
-            ->with(['student', 'section', 'subject'])
-            ->whereNotNull('prelim_grade')
-            ->whereNotNull('midterm_grade')
-            ->whereNotNull('final_grade');
-
-        if ($gradeLevel !== null) {
-            $query->whereHas('section', fn (Builder $builder) => $builder->where('grade_level', $gradeLevel));
-        }
-
-        return $query->lazyById(500)->map(fn (StudentGrade $grade): array => [
-            $grade->student->student_lrn,
-            $grade->student->student_name,
-            $grade->section->grade_level,
-            $grade->section->section_name,
-            $grade->subject->subject_name,
-            $grade->prelim_grade,
-            $grade->midterm_grade,
-            $grade->final_grade,
-            $grade->computed_gpa,
-            $grade->pass_fail_status,
-        ]);
-    }
-
     public function report(?int $gradeLevel): array
     {
         $grades = StudentGrade::query()

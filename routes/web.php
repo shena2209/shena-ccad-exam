@@ -30,7 +30,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('enrollment', [EnrollmentController::class, 'create'])->name('enrollment.create');
     Route::post('enrollment', [EnrollmentController::class, 'store'])->name('enrollment.store');
     Route::get('reports', [SchoolReportController::class, 'index'])->name('reports.index');
-    Route::get('reports/export', [SchoolReportController::class, 'export'])->name('reports.export');
 });
 
 require __DIR__.'/settings.php';
