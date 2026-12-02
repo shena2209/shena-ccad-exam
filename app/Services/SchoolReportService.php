@@ -10,18 +10,14 @@ class SchoolReportService
 {
     public function report(?int $gradeLevel): array
     {
-        $grades = StudentGrade::query()
-            ->with(['student', 'section', 'subject'])
-            ->whereNotNull('prelim_grade')
-            ->whereNotNull('midterm_grade')
-            ->whereNotNull('final_grade');
+        $base = StudentGrade::query()
+            ->finalized()
+            ->when($gradeLevel !== null, fn (Builder $query) => $query->where('sections.grade_level', $gradeLevel));
 
-        if ($gradeLevel !== null) {
-            $grades->whereHas('section', fn (Builder $query) => $query->where('grade_level', $gradeLevel));
-        }
-
-        $base = clone $grades;
-        $average = '(prelim_grade + midterm_grade + final_grade) / 3';
+        $grades = (clone $base)
+            ->select('student_grades.*')
+            ->with(['student', 'section', 'subject']);
+        $average = StudentGrade::gradeAverageExpression();
         $total = (clone $base)->count();
         $passed = (clone $base)->whereRaw("{$average} >= 75")->count();
 
@@ -47,7 +43,7 @@ class SchoolReportService
             'distribution' => collect(['75-79', '80-89', '90-100', 'Below 75'])
                 ->map(fn (string $band): array => ['band' => $band, 'count' => (int) ($distribution[$band] ?? 0)])
                 ->values(),
-            'grades' => $grades->latest()->paginate(15)->withQueryString(),
+            'grades' => $grades->orderByDesc('student_grades.created_at')->paginate(15)->withQueryString(),
         ];
     }
 }

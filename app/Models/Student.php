@@ -27,7 +27,19 @@ class Student extends Model
     public function subjects(): BelongsToMany
     {
         return $this->belongsToMany(Subject::class, 'student_grades')
-            ->withPivot(['id', 'section_id', 'prelim_grade', 'midterm_grade', 'final_grade'])
+            ->withPivot([
+                'id',
+                'section_id',
+                'prelim_grade',
+                'midterm_grade',
+                'final_grade',
+                'quarter_1_grade',
+                'quarter_2_grade',
+                'quarter_3_grade',
+                'quarter_4_grade',
+                'semester_1_grade',
+                'semester_2_grade',
+            ])
             ->withTimestamps();
     }
 }

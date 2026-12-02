@@ -188,7 +188,18 @@ export default function Directory({ entity, records, filters }: DirectoryProps) 
                                     <select id={field.name} value={form.data[field.name] ?? ''} onChange={(event) => form.setData(field.name, event.target.value)} className="h-10 rounded-md border border-input bg-white px-3 text-sm">
                                         <option value="">Select grade level</option>{field.options?.map((option) => <option key={option} value={option}>{option}</option>)}
                                     </select>
-                                ) : <Input id={field.name} value={form.data[field.name] ?? ''} onChange={(event) => form.setData(field.name, event.target.value)} />}
+                                ) : <Input
+                                    id={field.name}
+                                    value={form.data[field.name] ?? ''}
+                                    maxLength={entity === 'students' && field.name === 'student_lrn' ? 12 : undefined}
+                                    inputMode={entity === 'students' && field.name === 'student_lrn' ? 'numeric' : undefined}
+                                    onChange={(event) => {
+                                        const value = entity === 'students' && field.name === 'student_lrn'
+                                            ? event.target.value.replace(/\D/g, '').slice(0, 12)
+                                            : event.target.value;
+                                        form.setData(field.name, value);
+                                    }}
+                                />}
                                 <InputError message={form.errors[field.name]} />
                             </div>
                         ))}

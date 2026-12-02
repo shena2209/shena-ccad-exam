@@ -36,9 +36,8 @@ class SchoolGradingTest extends TestCase
             'student_name' => '<b>Alex Student</b>',
             'section_id' => $section->id,
             'subject_id' => $subject->id,
-            'prelim_grade' => '75',
-            'midterm_grade' => '75',
-            'final_grade' => '75',
+            'semester_1_grade' => '75',
+            'semester_2_grade' => '75',
         ]);
 
         $response->assertCreated()
@@ -51,6 +50,49 @@ class SchoolGradingTest extends TestCase
             'student_id' => Student::firstOrFail()->id,
             'subject_id' => $subject->id,
         ]);
+
+        $this->get('/reports?grade_level=11')->assertInertia(fn ($page) => $page
+            ->where('summary.total', 1)
+            ->where('summary.average_gpa', 75)
+            ->where('grades.data.0.semester_1_grade', '75.00'));
+    }
+
+    public function test_grades_seven_through_ten_require_and_average_all_four_quarters(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $teacher = Teacher::create(['teacher_code' => 'T010', 'teacher_name' => 'Ms. Garcia']);
+        $subject = Subject::create([
+            'subject_code' => 'ENG',
+            'subject_name' => 'English',
+            'teacher_id' => $teacher->id,
+        ]);
+        $section = Section::create(['section_name' => 'Grade 10A', 'grade_level' => 10]);
+        $payload = [
+            'student_lrn' => '12345',
+            'student_name' => 'Jordan Student',
+            'section_id' => $section->id,
+            'subject_id' => $subject->id,
+            'quarter_1_grade' => 70,
+            'quarter_2_grade' => 80,
+            'quarter_3_grade' => 90,
+        ];
+
+        $this->postJson('/student-grades', $payload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('quarter_4_grade');
+
+        $response = $this->postJson('/student-grades', [...$payload, 'quarter_4_grade' => 100]);
+
+        $response->assertCreated()
+            ->assertJsonPath('quarter_1_grade', '70.00')
+            ->assertJsonPath('quarter_4_grade', '100.00')
+            ->assertJsonPath('computed_gpa', 85)
+            ->assertJsonPath('pass_fail_status', 'Passed');
+
+        $this->get('/reports?grade_level=10')->assertInertia(fn ($page) => $page
+            ->where('summary.total', 1)
+            ->where('summary.average_gpa', 85)
+            ->where('grades.data.0.quarter_4_grade', '100.00'));
     }
 
     public function test_grade_status_is_failed_below_the_passing_threshold(): void
@@ -91,9 +133,8 @@ class SchoolGradingTest extends TestCase
             'student_id' => $student->id,
             'section_id' => $section->id,
             'subject_id' => $subject->id,
-            'prelim_grade' => 74.99,
-            'midterm_grade' => 75,
-            'final_grade' => 75,
+            'semester_1_grade' => 74.99,
+            'semester_2_grade' => 75,
         ]);
 
         $this->assertSame(75.0, $grade->computed_gpa);
@@ -123,9 +164,8 @@ class SchoolGradingTest extends TestCase
                 'student_name' => 'Taylor Student',
                 'section_id' => $section->id,
                 'subject_id' => $subject->id,
-                'prelim_grade' => 80,
-                'midterm_grade' => 85,
-                'final_grade' => 90,
+                'semester_1_grade' => 80,
+                'semester_2_grade' => 90,
             ])->assertCreated();
         }
 
@@ -190,9 +230,8 @@ class SchoolGradingTest extends TestCase
             'student_name' => 'Morgan Student',
             'section_id' => $section->id,
             'subject_id' => $subject->id,
-            'prelim_grade' => 70,
-            'midterm_grade' => 75,
-            'final_grade' => 80,
+            'semester_1_grade' => 70,
+            'semester_2_grade' => 80,
         ])->assertOk()
             ->assertJsonPath('student.student_lrn', '000000123456')
             ->assertJsonPath('computed_gpa', 75)
@@ -255,6 +294,18 @@ class SchoolGradingTest extends TestCase
             'student_lrn' => '000000012345',
             'student_name' => 'Sam Student',
         ]);
+    }
+
+    public function test_student_lrn_rejects_more_than_twelve_digits(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/students', [
+                'student_lrn' => '1234567890123',
+                'student_name' => 'Sam Student',
+            ])
+            ->assertSessionHasErrors('student_lrn');
+
+        $this->assertDatabaseCount('students', 0);
     }
 
     public function test_school_pages_and_reports_are_available(): void

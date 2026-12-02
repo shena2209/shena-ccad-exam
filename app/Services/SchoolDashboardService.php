@@ -12,10 +12,8 @@ class SchoolDashboardService
     public function overview(): array
     {
         $gradedRecords = StudentGrade::query()
-            ->whereNotNull('prelim_grade')
-            ->whereNotNull('midterm_grade')
-            ->whereNotNull('final_grade');
-        $average = '(prelim_grade + midterm_grade + final_grade) / 3';
+            ->finalized();
+        $average = StudentGrade::gradeAverageExpression();
         $gradeCount = (clone $gradedRecords)->count();
         $passingCount = (clone $gradedRecords)->whereRaw("{$average} >= 75")->count();
 
@@ -42,9 +40,11 @@ class SchoolDashboardService
                     'band' => $band,
                     'count' => (int) ($distribution[$band] ?? 0),
                 ])->values(),
-            'recentGrades' => StudentGrade::with(['student', 'subject'])
-                ->whereNotNull('final_grade')
-                ->latest()
+            'recentGrades' => StudentGrade::query()
+                ->finalized()
+                ->select('student_grades.*')
+                ->with(['student', 'subject', 'section'])
+                ->orderByDesc('student_grades.created_at')
                 ->limit(6)
                 ->get(),
         ];

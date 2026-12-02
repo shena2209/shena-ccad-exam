@@ -50,6 +50,8 @@ class StudentGradeService
         return DB::transaction(function () use ($data): StudentGrade {
             $lrn = $this->formatLrn($data['student_lrn']);
             $studentName = $this->sanitizeString($data['student_name']);
+            $section = Section::findOrFail($data['section_id']);
+            $periodGrades = $this->periodGrades($data, (int) $section->grade_level);
             $student = $this->findOrCreateStudent($lrn, $studentName);
             $this->ensureGradeIsAvailable($student->id, $data['section_id'], $data['subject_id']);
 
@@ -57,9 +59,7 @@ class StudentGradeService
                 'student_id' => $student->id,
                 'section_id' => $data['section_id'],
                 'subject_id' => $data['subject_id'],
-                'prelim_grade' => $this->formatGrade($data['prelim_grade']),
-                'midterm_grade' => $this->formatGrade($data['midterm_grade']),
-                'final_grade' => $this->formatGrade($data['final_grade']),
+                ...$periodGrades,
             ]);
 
             return $grade->load(['student', 'section', 'subject.teacher']);
@@ -87,6 +87,16 @@ class StudentGradeService
         return DB::transaction(function () use ($data, $id): StudentGrade {
             $grade = StudentGrade::findOrFail($id);
             $student = Student::findOrFail($grade->student_id);
+            $section = Section::findOrFail($data['section_id']);
+            $periodGrades = $this->periodGrades($data, (int) $section->grade_level);
+            $periodGrades = array_merge([
+                'quarter_1_grade' => null,
+                'quarter_2_grade' => null,
+                'quarter_3_grade' => null,
+                'quarter_4_grade' => null,
+                'semester_1_grade' => null,
+                'semester_2_grade' => null,
+            ], $periodGrades);
             $lrn = $this->formatLrn($data['student_lrn']);
             $this->ensureLrnIsAvailable($lrn, $student->id);
             $this->ensureGradeIsAvailable($student->id, $data['section_id'], $data['subject_id'], $grade->id);
@@ -99,9 +109,7 @@ class StudentGradeService
             $grade->update([
                 'section_id' => $data['section_id'],
                 'subject_id' => $data['subject_id'],
-                'prelim_grade' => $this->formatGrade($data['prelim_grade']),
-                'midterm_grade' => $this->formatGrade($data['midterm_grade']),
-                'final_grade' => $this->formatGrade($data['final_grade']),
+                ...$periodGrades,
             ]);
 
             return $grade->load(['student', 'section', 'subject.teacher']);
@@ -125,9 +133,24 @@ class StudentGradeService
         return str_pad($digits, 12, '0', STR_PAD_LEFT);
     }
 
-    private function formatGrade(int|float|string $grade): float
+    private function periodGrades(array $data, int $gradeLevel): array
     {
-        return round((float) $grade, 2);
+        $fields = $gradeLevel <= 10
+            ? ['quarter_1_grade', 'quarter_2_grade', 'quarter_3_grade', 'quarter_4_grade']
+            : ['semester_1_grade', 'semester_2_grade'];
+        $grades = [];
+
+        foreach ($fields as $field) {
+            if (! isset($data[$field]) || $data[$field] === '') {
+                throw ValidationException::withMessages([
+                    $field => 'Enter a grade for every required grading period.',
+                ]);
+            }
+
+            $grades[$field] = round((float) $data[$field], 2);
+        }
+
+        return $grades;
     }
 
     private function findOrCreateStudent(string $lrn, string $name): Student

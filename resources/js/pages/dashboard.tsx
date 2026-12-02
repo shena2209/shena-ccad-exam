@@ -48,7 +48,7 @@ export default function Dashboard({ totals, distribution, recentGrades }: Dashbo
                                 <span className="mb-2 text-xs text-slate-500">{item.band}</span>
                             </div>)}
                         </div>
-                        <p className="mt-4 text-xs text-slate-400">Only enrolled records with all three grades are included.</p>
+                        <p className="mt-4 text-xs text-slate-400">Only records with all required grading periods completed are included.</p>
                     </section>
                     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div className="flex items-center justify-between border-b border-slate-100 p-5"><div><h2 className="font-semibold text-slate-900">Recent Grades</h2><p className="mt-1 text-sm text-slate-500">Latest recorded academic results</p></div><Link href="/student-grades" className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-900">View all <ArrowRight className="size-4" /></Link></div>

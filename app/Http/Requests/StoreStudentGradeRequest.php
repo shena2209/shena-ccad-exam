@@ -19,9 +19,12 @@ class StoreStudentGradeRequest extends FormRequest
             'student_name' => ['required', 'string', 'max:255'],
             'section_id' => ['required', 'integer', 'exists:sections,id'],
             'subject_id' => ['required', 'integer', 'exists:subjects,id'],
-            'prelim_grade' => ['required', 'numeric', 'between:0,100'],
-            'midterm_grade' => ['required', 'numeric', 'between:0,100'],
-            'final_grade' => ['required', 'numeric', 'between:0,100'],
+            'quarter_1_grade' => ['nullable', 'numeric', 'between:0,100'],
+            'quarter_2_grade' => ['nullable', 'numeric', 'between:0,100'],
+            'quarter_3_grade' => ['nullable', 'numeric', 'between:0,100'],
+            'quarter_4_grade' => ['nullable', 'numeric', 'between:0,100'],
+            'semester_1_grade' => ['nullable', 'numeric', 'between:0,100'],
+            'semester_2_grade' => ['nullable', 'numeric', 'between:0,100'],
         ];
     }
 
@@ -40,7 +43,6 @@ class StoreStudentGradeRequest extends FormRequest
 
                     return;
                 }
-
             },
         ];
     }
